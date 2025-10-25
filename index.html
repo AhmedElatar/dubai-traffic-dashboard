@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Traffic Incident Analysis - Dubai</title>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+  <style>
+    /* ====== GLOBAL STYLES ====== */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #eef2f3, #dfe9f3);
+      color: #222;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background 0.4s, color 0.4s;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0077b6, #00b4d8);
+      color: white;
+      text-align: center;
+      padding: 40px 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin: 0;
+      letter-spacing: 1px;
+      animation: fadeInDown 1s ease-out;
+    }
+
+    @keyframes fadeInDown {
+      0% { opacity: 0; transform: translateY(-20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== DARK MODE ====== */
+    body.dark {
+      background: #0d1117;
+      color: #e6edf3;
+    }
+    body.dark header {
+      background: linear-gradient(90deg, #0b3d91, #0077b6);
+      box-shadow: 0 4px 25px rgba(0, 0, 0, 0.5);
+    }
+    body.dark section {
+      background: #161b22;
+      box-shadow: 0 0 20px rgba(255,255,255,0.05);
+    }
+    body.dark h2 {
+      color: #58a6ff;
+      border-left: 6px solid #00b4d8;
+    }
+    body.dark footer {
+      background: #111;
+      color: #aaa;
+    }
+    body.dark .toggle-btn {
+      background: #161b22;
+      color: #58a6ff;
+      border: 1px solid #333;
+    }
+
+    /* ====== TOGGLE BUTTON ====== */
+    .toggle-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #fff;
+      border: none;
+      border-radius: 30px;
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 600;
+      color: #0077b6;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+      z-index: 2000;
+    }
+    .toggle-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 25px rgba(0,0,0,0.2);
+    }
+
+    /* ====== SECTIONS ====== */
+    section {
+      max-width: 900px;
+      margin: 60px auto;
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      padding: 40px 50px;
+      transition: all 0.4s ease;
+    }
+    section:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    h2 {
+      color: #0077b6;
+      border-left: 6px solid #00b4d8;
+      padding-left: 12px;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+    }
+
+    .chart {
+      margin: 30px auto;
+      text-align: center;
+      animation: fadeIn 1.4s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px;
+      color: #555;
+      font-size: 0.9rem;
+      background: #f1f5f9;
+      margin-top: 50px;
+    }
+    footer span {
+      color: #0077b6;
+      font-weight: bold;
+    }
+
+    /* ====== SCROLLBAR ====== */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #0077b6, #00b4d8);
+      border-radius: 8px;
+    }
+    body.dark ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #0b3d91, #00b4d8);
+    }
+  </style>
+</head>
+
+<body>
+  <button class="toggle-btn" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+
+  <header>
+    <h1>🚦 Traffic Incident Analysis – Dubai Emirate</h1>
+  </header>
+
+  <section>
+    <h2>1. Accident Distribution by Day of the Week</h2>
+    <div id="dayOfWeek" class="chart"></div>
+  </section>
+
+  <section>
+    <h2>2. Accident Distribution by Hour of the Day</h2>
+    <div id="hourOfDay" class="chart"></div>
+  </section>
+
+  <section>
+    <h2>3. Map of Accident Density Across Dubai</h2>
+    <div id="map" class="chart"></div>
+  </section>
+
+  <footer>
+    © 2025 <span>Traffic Data Dashboard</span> | Created by Data Analyst
+  </footer>
+
+  <script>
+    function toggleDarkMode() {
+      document.body.classList.toggle('dark');
+      const btn = document.querySelector('.toggle-btn');
+      if (document.body.classList.contains('dark')) {
+        btn.textContent = '☀️ Light Mode';
+      } else {
+        btn.textContent = '🌙 Dark Mode';
+      }
+    }
+
+    const dataUrl = "https://raw.githubusercontent.com/sheriefAbdallah/CS318/refs/heads/main/Traffic_Incidents.csv";
+
+    // Chart 1
+    const dayChart = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"url": dataUrl, "format": {"type": "csv", "parse": {"acci_time": "%d/%m/%Y %H:%M:%S"}}},
+      "transform": [{"calculate": "day(datum.acci_time)", "as": "day_of_week"}],
+      "mark": {"type": "bar", "cornerRadiusTopLeft": 6, "cornerRadiusTopRight": 6},
+      "encoding": {
+        "x": {"field": "day_of_week", "type": "ordinal", "title": "Day of the Week"},
+        "y": {"aggregate": "count", "title": "Number of Accidents"},
+        "color": {"field": "day_of_week", "type": "nominal", "scale": {"scheme": "blues"}},
+        "tooltip": [{"field": "day_of_week"}, {"aggregate": "count", "title": "Accidents"}]
+      },
+      "width": 700,
+      "height": 400
+    };
+
+    // Chart 2
+    const hourChart = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "data": {"url": dataUrl, "format": {"type": "csv", "parse": {"acci_time": "%d/%m/%Y %H:%M:%S"}}},
+      "transform": [
+        {"calculate": "hours(datum.acci_time)", "as": "hour"},
+        {"calculate": "day(datum.acci_time)", "as": "day_of_week"}
+      ],
+      "mark": {"type": "line", "point": {"filled": true, "size": 60}},
+      "encoding": {
+        "x": {"field": "hour", "type": "ordinal", "title": "Hour of Day"},
+        "y": {"aggregate": "count", "title": "Number of Accidents"},
+        "color": {"field": "day_of_week", "type": "nominal", "scale": {"scheme": "turbo"}},
+        "tooltip": [{"field": "hour"}, {"aggregate": "count", "title": "Accidents"}]
+      },
+      "width": 700,
+      "height": 400
+    };
+
+    // Chart 3
+    const mapChart = {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "description": "Accident Density Map",
+      "data": {"url": dataUrl, "format": {"type": "csv"}},
+      "transform": [{"filter": "datum.acci_y > 23"}],
+      "mark": {"type": "circle", "opacity": 0.4, "color": "#0077b6"},
+      "encoding": {
+        "longitude": {"field": "acci_y", "type": "quantitative", "title": "Longitude"},
+        "latitude": {"field": "acci_x", "type": "quantitative", "title": "Latitude"},
+        "size": {"value": 40},
+        "tooltip": [{"field": "acci_x", "title": "Latitude"}, {"field": "acci_y", "title": "Longitude"}]
+      },
+      "width": 700,
+      "height": 400
+    };
+
+    // Embed charts
+    vegaEmbed("#dayOfWeek", dayChart);
+    vegaEmbed("#hourOfDay", hourChart);
+    vegaEmbed("#map", mapChart);
+  </script>
+</body>
+</html>
